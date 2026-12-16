@@ -54,7 +54,9 @@
             </div>
         </div>
 
-        <x-button type="submit">Create link</x-button>
+        <p id="form-error" hidden class="text-red-700"></p>
+
+        <x-button type="submit" id="submit-button">Create link</x-button>
     </form>
 
     {{-- Shown by create-secret.js once the link is created --}}
