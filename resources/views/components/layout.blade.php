@@ -13,17 +13,11 @@
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-gray-50 font-sans text-gray-900 antialiased">
-    <header class="border-b border-gray-200 bg-white">
-        <div class="mx-auto max-w-xl px-4 py-4">
-            <a href="{{ route('secrets.create') }}" class="font-semibold">
-                {{ config('app.name') }}
-            </a>
+<body class="min-h-screen bg-gainsboro font-sans text-davys-grey antialiased">
+    <main class="mx-auto max-w-xl px-4 py-16">
+        <div class="rounded-xl bg-white p-8 shadow-sm">
+            {{ $slot }}
         </div>
-    </header>
-
-    <main class="mx-auto max-w-xl px-4 py-10">
-        {{ $slot }}
     </main>
 </body>
 </html>
