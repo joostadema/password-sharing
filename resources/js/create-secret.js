@@ -5,13 +5,31 @@ const result = document.querySelector('#result');
 const linkInput = document.querySelector('#link');
 const copyButton = document.querySelector('#copy-button');
 const newSecretButton = document.querySelector('#new-secret-button');
+const unlimitedCheckbox = document.querySelector('#unlimited_uses');
+const maxUsesInput = document.querySelector('#max_uses');
+const stepButtons = document.querySelectorAll('[data-step]');
+
+unlimitedCheckbox?.addEventListener('change', () => {
+    maxUsesInput.disabled = unlimitedCheckbox.checked;
+    stepButtons.forEach((button) => button.disabled = unlimitedCheckbox.checked);
+});
+
+stepButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+        if (button.dataset.step === 'up') {
+            maxUsesInput.stepUp();
+        } else {
+            maxUsesInput.stepDown();
+        }
+    });
+});
 
 form?.addEventListener('submit', async (event) => {
     event.preventDefault();
 
     const password = form.elements.password.value;
     const expiresAt = form.elements.expires_at.value;
-    const maxUses = form.elements.max_uses.value;
+    const maxUses = unlimitedCheckbox.checked ? null : Number(form.elements.max_uses.value);
 
     const encrypted = await encrypt(password);
 
@@ -29,7 +47,7 @@ form?.addEventListener('submit', async (event) => {
                 ciphertext: encrypted.ciphertext,
                 iv: encrypted.iv,
                 expires_at: expiresAt,
-                max_uses: maxUses === '' ? null : Number(maxUses),
+                max_uses: maxUses,
             }),
         });
     } catch (error) {
