@@ -1,58 +1,62 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Password Sharing Tool
+This tool enables the user to share passwords and other secret information with third parties through sharing a link.
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Features
+- Creating a sharable link with a password
+- Viewing a shared password through opening a link
+- Deleting a password after it has been viewed
+- Adding an expiry date and maximum number of uses to a password link
 
-## About Laravel
+## Requirements
+PHP 8.3, Composer, Node and a modern browser.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Installation
+Clone the repository, then run from the project folder:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer run setup
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+This installs the PHP and JavaScript dependencies, creates the `.env` file and an application key, creates the SQLite database, runs the migrations and builds the frontend.
 
-## Contributing
+### Running locally
+```bash
+composer run dev
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Then open http://localhost:8000.
 
-## Code of Conduct
+### Cleaning up expired secrets
+Expired secrets are deleted daily by a scheduled task. On a server, add this cron line so Laravel's scheduler runs:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```
+* * * * * cd /path-to-project && php artisan schedule:run >> /dev/null 2>&1
+```
 
-## Security Vulnerabilities
+Locally you can run `php artisan schedule:work`, or clean up once by hand with `php artisan model:prune`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Running the tests
+```bash
+php artisan test
+```
 
-## License
+## Security design
+This tool uses symmetric encryption (AES-GCM with a 256-bit key), so the encryption and decryption are done with the same key. All encryption and decryption is done locally in the browser. The server never sees the plaintext or the key.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+When the client has encrypted the plaintext password, the ciphertext and the IV are saved on the server. The key is placed in the fragment of the link that is shared. Browsers never send the fragment to the server, so the server never sees the key. This also means that if the database leaks, the passwords can't be decrypted.
+
+Some other choices:
+- The ID in the link is a random UUID, so links can't be guessed.
+- The password is only fetched after clicking the reveal button, so link previews in chat apps don't use up a view.
+- A view is counted and checked in one database query, so two people can't both get the last view at the same time.
+
+## Choices
+- The expiry date is always required, with a maximum of 30 days. This way no password stays in the database forever.
+- The sender can choose unlimited views, but the expiry date still applies.
+- The app stores all dates in UTC. Dates from the form are converted from Dutch time on the server.
+
+## Limitations
+- The encryption runs in JavaScript that comes from the server. If someone takes over the server, they could change that JavaScript to steal the key.
+- It uses `toBase64` and `fromBase64`, which need a recent browser: Chrome/Edge 140+, Firefox 133+ or Safari 18.2+.
+- A link with a wrong key only fails after the view is counted, because the key can only be checked by decrypting.
+- The automated tests only cover creating, viewing and deleting secrets.
