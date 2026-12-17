@@ -12,9 +12,9 @@
         <div class="flex flex-col gap-2">
             <x-label for="expires_at">Expires on</x-label>
             <x-input type="date" id="expires_at" name="expires_at" required
-                     value="{{ now()->addDays(7)->toDateString() }}"
-                     min="{{ now()->addDay()->toDateString() }}"
-                     max="{{ now()->addDays(30)->toDateString() }}" />
+                     value="{{ now('Europe/Amsterdam')->addDays(7)->toDateString() }}"
+                     min="{{ now('Europe/Amsterdam')->addDay()->toDateString() }}"
+                     max="{{ now('Europe/Amsterdam')->addDays(30)->toDateString() }}" />
         </div>
 
         <div class="flex flex-col gap-2">
